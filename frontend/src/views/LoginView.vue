@@ -29,10 +29,6 @@ async function submit() {
   }
 }
 
-function fill(account, pwd) {
-  username.value = account
-  password.value = pwd
-}
 </script>
 
 <template>
@@ -74,12 +70,6 @@ function fill(account, pwd) {
         </a>
       </div>
 
-      <div class="login-roles">
-        演示账号（点击填入）：<br />
-        <a href="javascript:void(0)" @click="fill('student1', '123456')">学生 student1 / 123456</a><br />
-        <a href="javascript:void(0)" @click="fill('merchant1', '123456')">商家 merchant1 / 123456</a><br />
-        <a href="javascript:void(0)" @click="fill('admin', 'admin123')">管理员 admin / admin123</a>
-      </div>
     </div>
   </div>
 </template>
