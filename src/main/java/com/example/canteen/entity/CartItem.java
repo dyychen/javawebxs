@@ -9,6 +9,7 @@ public class CartItem {
     private Integer quantity;
 
     private Integer windowId;
+    private String windowName;
     private String dishName;
     private BigDecimal price;
     private String image;
@@ -24,6 +25,8 @@ public class CartItem {
     public void setQuantity(Integer quantity) { this.quantity = quantity; }
     public Integer getWindowId() { return windowId; }
     public void setWindowId(Integer windowId) { this.windowId = windowId; }
+    public String getWindowName() { return windowName; }
+    public void setWindowName(String windowName) { this.windowName = windowName; }
     public String getDishName() { return dishName; }
     public void setDishName(String dishName) { this.dishName = dishName; }
     public BigDecimal getPrice() { return price; }

@@ -76,6 +76,7 @@ public class OrderService {
             order.setStatus("PENDING_PAY");
             order.setPickupTime(pickupTime);
             order.setRemark(remark);
+            order.setPayDeadline(LocalDateTime.now().plusMinutes(5));
             orderMapper.insert(order);
 
             for (CartItem item : items) {
@@ -103,6 +104,10 @@ public class OrderService {
         Order order = mustGet(orderId);
         if (!"PENDING_PAY".equals(order.getStatus())) {
             throw new IllegalArgumentException("订单状态不是待支付，无法支付");
+        }
+        if (order.getPayDeadline() != null && !order.getPayDeadline().isAfter(LocalDateTime.now())) {
+            cancel(orderId);
+            throw new IllegalArgumentException("订单已超过支付时限，已自动取消");
         }
         String code = generatePickupCode();
         LocalDateTime expireAt = LocalDateTime.now().plusMinutes(30);
@@ -164,6 +169,12 @@ public class OrderService {
         return map;
     }
 
+    /** 生成二维码 PNG 图片字节 */
+    public byte[] qrImage(Integer orderId, Integer userId) {
+        Map<String, Object> payload = qrPayload(orderId, userId);
+        return qrCodeService.pngBytes(String.valueOf(payload.get("token")));
+    }
+
     public Order detail(Integer orderId) {
         Order order = mustGet(orderId);
         order.setItems(orderMapper.selectItems(orderId));
@@ -194,6 +205,7 @@ public class OrderService {
         map.put("cancelled", orderMapper.countByStatus("CANCELLED"));
         map.put("revenue", orderMapper.sumPaidAmount());
         map.put("salesRanking", orderMapper.selectSalesRanking());
+        map.put("slotStats", orderMapper.selectPickupSlotStat());
         return map;
     }
 
@@ -220,5 +232,18 @@ public class OrderService {
 
     private String generatePickupCode() {
         return String.format("%06d", ThreadLocalRandom.current().nextInt(0, 1000000));
+    }
+
+    /** 定时取消超过支付时限的待支付订单，并回补库存 */
+    @Transactional
+    public int cancelOverdue() {
+        List<Integer> ids = orderMapper.selectOverduePendingPay(LocalDateTime.now());
+        for (Integer id : ids) {
+            try {
+                cancel(id);
+            } catch (Exception ignored) {
+            }
+        }
+        return ids.size();
     }
 }

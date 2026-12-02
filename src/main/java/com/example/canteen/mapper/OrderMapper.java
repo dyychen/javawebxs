@@ -37,4 +37,8 @@ public interface OrderMapper {
     Integer countAll();
 
     List<java.util.Map<String, Object>> selectSalesRanking();
+
+    List<Integer> selectOverduePendingPay(@Param("now") java.time.LocalDateTime now);
+
+    List<java.util.Map<String, Object>> selectPickupSlotStat();
 }

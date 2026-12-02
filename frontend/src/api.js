@@ -74,6 +74,7 @@ export const api = {
 
   stats: () => request('/api/stats/overview'),
   exportCsv: () => request('/api/stats/export'),
+  exportDishes: () => request('/api/stats/dishes/export'),
 }
 
 export function statusText(status) {

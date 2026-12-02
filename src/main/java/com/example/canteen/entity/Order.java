@@ -14,6 +14,7 @@ public class Order {
     private String pickupCode;
     private String pickupTime;
     private LocalDateTime payTime;
+    private LocalDateTime payDeadline;
     private LocalDateTime expireAt;
     private String remark;
     private LocalDateTime createTime;
@@ -40,6 +41,8 @@ public class Order {
     public void setPickupTime(String pickupTime) { this.pickupTime = pickupTime; }
     public LocalDateTime getPayTime() { return payTime; }
     public void setPayTime(LocalDateTime payTime) { this.payTime = payTime; }
+    public LocalDateTime getPayDeadline() { return payDeadline; }
+    public void setPayDeadline(LocalDateTime payDeadline) { this.payDeadline = payDeadline; }
     public LocalDateTime getExpireAt() { return expireAt; }
     public void setExpireAt(LocalDateTime expireAt) { this.expireAt = expireAt; }
     public String getRemark() { return remark; }

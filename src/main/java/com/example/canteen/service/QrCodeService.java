@@ -67,12 +67,17 @@ public class QrCodeService {
 
     /** 生成二维码 PNG 的 Base64 字符串 */
     public String qrBase64(String content) {
+        return Base64.getEncoder().encodeToString(pngBytes(content));
+    }
+
+    /** 生成二维码 PNG 字节 */
+    public byte[] pngBytes(String content) {
         try {
             QRCodeWriter writer = new QRCodeWriter();
             BitMatrix matrix = writer.encode(content, BarcodeFormat.QR_CODE, 320, 320);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             MatrixToImageWriter.writeToStream(matrix, "PNG", out);
-            return Base64.getEncoder().encodeToString(out.toByteArray());
+            return out.toByteArray();
         } catch (Exception e) {
             throw new IllegalStateException("生成二维码失败", e);
         }

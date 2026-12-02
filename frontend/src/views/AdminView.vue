@@ -138,6 +138,21 @@ async function exportCsv() {
   }
 }
 
+async function exportDishes() {
+  try {
+    const csv = await api.exportDishes()
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `菜品数据_${new Date().toISOString().slice(0, 10)}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (error) {
+    errorMsg.value = error.message
+  }
+}
+
 function badgeClass(status) {
   return { PENDING_PAY: 'badge-pending', PAID: 'badge-paid', PICKED: 'badge-done', CANCELLED: 'badge-cancel' }[status]
 }
@@ -199,6 +214,21 @@ watch(() => props.tab, (tab) => {
               <td>{{ row.total }}</td>
             </tr>
             <tr v-if="!(stats.salesRanking || []).length"><td colspan="3" class="empty">暂无销售数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card mt">
+        <h3 style="margin-top: 0">错峰取餐时段分布</h3>
+        <table class="table">
+          <thead><tr><th>时段</th><th>订单量</th><th>销售额</th></tr></thead>
+          <tbody>
+            <tr v-for="row in stats.slotStats || []" :key="row.slot">
+              <td>{{ row.slot }}</td>
+              <td>{{ row.orderCount }}</td>
+              <td>¥{{ Number(row.amount).toFixed(2) }}</td>
+            </tr>
+            <tr v-if="!(stats.slotStats || []).length"><td colspan="3" class="empty">暂无预约数据</td></tr>
           </tbody>
         </table>
       </div>
@@ -280,7 +310,8 @@ watch(() => props.tab, (tab) => {
       <div class="toolbar">
         <span class="muted">共 {{ orders.length }} 条订单</span>
         <span style="flex: 1"></span>
-        <button class="btn btn-teal" @click="exportCsv"><Download :size="15" />导出 CSV</button>
+        <button class="btn btn-teal" @click="exportCsv"><Download :size="15" />导出订单 CSV</button>
+        <button class="btn" @click="exportDishes"><Download :size="15" />导出全部菜品</button>
       </div>
 
       <div class="card" style="padding: 0; overflow: hidden">

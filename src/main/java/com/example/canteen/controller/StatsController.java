@@ -2,7 +2,10 @@ package com.example.canteen.controller;
 
 import com.example.canteen.common.Result;
 import com.example.canteen.common.UserSession;
+import com.example.canteen.entity.Dish;
+import com.example.canteen.entity.User;
 import com.example.canteen.entity.Order;
+import com.example.canteen.service.DishService;
 import com.example.canteen.service.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,10 +24,12 @@ public class StatsController {
 
     private final OrderService orderService;
     private final UserSession userSession;
+    private final DishService dishService;
 
-    public StatsController(OrderService orderService, UserSession userSession) {
+    public StatsController(OrderService orderService, UserSession userSession, DishService dishService) {
         this.orderService = orderService;
         this.userSession = userSession;
+        this.dishService = dishService;
     }
 
     @GetMapping("/overview")
@@ -38,8 +43,11 @@ public class StatsController {
      */
     @GetMapping("/export")
     public Result<String> export(HttpServletRequest request) {
-        userSession.requireRole(request, "admin");
-        List<Order> orders = orderService.listAll();
+        User current = userSession.requireUser(request);
+        userSession.requireRole(request, "admin", "merchant");
+        List<Order> orders = "admin".equals(current.getRole())
+                ? orderService.listAll()
+                : orderService.listForMerchant(current.getId());
         StringBuilder sb = new StringBuilder();
         sb.append("订单号,编号,学生,窗口,金额,状态,取餐码,预约取餐时间,下单时间\n");
         for (Order o : orders) {
@@ -58,6 +66,32 @@ public class StatsController {
 
     private String nullToEmpty(String value) {
         return value == null ? "" : value;
+    }
+
+    /**
+     * 导出菜品 CSV：管理员导出全部菜品，商家导出本窗口菜品
+     */
+    @GetMapping("/dishes/export")
+    public Result<String> exportDishes(HttpServletRequest request) {
+        User current = userSession.requireUser(request);
+        userSession.requireRole(request, "admin", "merchant");
+        List<Dish> dishes = "admin".equals(current.getRole())
+                ? dishService.list(null, null, null, null)
+                : dishService.list(null, null, null, current.getId());
+        StringBuilder sb = new StringBuilder();
+        sb.append("菜品编号,菜品名称,分类,所属窗口,价格,库存,销量,状态\n");
+        for (Dish d : dishes) {
+            sb.append(d.getId()).append(',')
+                    .append(nullToEmpty(d.getName())).append(',')
+                    .append(nullToEmpty(d.getCategoryName())).append(',')
+                    .append(nullToEmpty(d.getWindowName())).append(',')
+                    .append(d.getPrice()).append(',')
+                    .append(d.getStock()).append(',')
+                    .append(d.getSales()).append(',')
+                    .append(d.getStatus() != null && d.getStatus() == 1 ? "在售" : "下架")
+                    .append('\n');
+        }
+        return Result.ok(sb.toString());
     }
 
     private String statusText(String status) {

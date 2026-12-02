@@ -7,6 +7,8 @@ import com.example.canteen.entity.Order;
 import com.example.canteen.entity.User;
 import com.example.canteen.service.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -128,6 +130,15 @@ public class OrderController {
     public Result<Map<String, Object>> qrcode(@PathVariable Integer id, HttpServletRequest request) {
         User current = userSession.requireUser(request);
         return Result.ok(orderService.qrPayload(id, current.getId()));
+    }
+
+    /** 二维码 PNG 图片，供学生端 img 直接加载 */
+    @GetMapping(value = "/{id}/qrcode.png", produces = "image/png")
+    public ResponseEntity<byte[]> qrImage(@PathVariable Integer id, HttpServletRequest request) {
+        User current = userSession.requireUser(request);
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .body(orderService.qrImage(id, current.getId()));
     }
 
     private void requireOrderAccess(Order order, User current, String action) {

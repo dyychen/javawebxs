@@ -29,11 +29,26 @@ const infoMsg = ref('')
 const loading = ref(false)
 const qrMap = ref({})
 const expireAtMap = ref({})
+const qrTs = ref({})
 const nowTs = ref(Date.now())
 
 const cartTotal = computed(() =>
   cart.value.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0),
 )
+
+const cartGroups = computed(() => {
+  const groups = {}
+  for (const item of cart.value) {
+    const name = item.windowName || '其他窗口'
+    if (!groups[name]) groups[name] = []
+    groups[name].push(item)
+  }
+  return Object.entries(groups).map(([windowName, items]) => ({ windowName, items }))
+})
+
+function groupTotal(group) {
+  return group.items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0).toFixed(2)
+}
 
 const campuses = computed(() =>
   [...new Set(windows.value.map(w => w.campus).filter(Boolean))],
@@ -72,6 +87,7 @@ async function loadCart() {
 async function loadOrders() {
   try {
     orders.value = await api.myOrders()
+    refreshQrs()
   } catch (error) {
     errorMsg.value = error.message
   }
@@ -158,6 +174,7 @@ async function loadQr(order) {
     const data = await api.orderQrcode(order.id)
     qrMap.value = { ...qrMap.value, [order.id]: data }
     expireAtMap.value = { ...expireAtMap.value, [order.id]: new Date(data.expireAt).getTime() }
+    qrTs.value = { ...qrTs.value, [order.id]: Date.now() }
   } catch (error) {
     expireAtMap.value = { ...expireAtMap.value, [order.id]: 0 }
   }
@@ -176,6 +193,38 @@ function remainText(order) {
   return `${minutes}分${String(seconds).padStart(2, '0')}秒`
 }
 
+function qrImageUrl(order) {
+  const item = qrMap.value[order.id]
+  return item ? `/api/orders/${order.id}/qrcode.png?t=${qrTs.value[order.id] || 0}` : ''
+}
+
+const selectedOrder = ref(null)
+const detailVisible = ref(false)
+
+async function openDetail(order) {
+  errorMsg.value = ''
+  try {
+    selectedOrder.value = await api.orderDetail(order.id)
+    detailVisible.value = true
+    loadQr(order)
+  } catch (error) {
+    errorMsg.value = error.message
+  }
+}
+
+function fmtTime(value) {
+  if (!value) return '未支付'
+  return String(value).replace('T', ' ')
+}
+
+function payRemain(order) {
+  if (!order.payDeadline) return ''
+  const diff = Math.max(0, Math.floor((new Date(order.payDeadline).getTime() - nowTs.value) / 1000))
+  const minutes = Math.floor(diff / 60)
+  const seconds = diff % 60
+  return `${minutes}分${String(seconds).padStart(2, '0')}秒`
+}
+
 onMounted(async () => {
   try {
     windows.value = await api.windows()
@@ -189,7 +238,8 @@ onMounted(async () => {
   refreshQrs()
   const tick = setInterval(() => { nowTs.value = Date.now() }, 1000)
   const refresh = setInterval(refreshQrs, 30000)
-  onUnmounted(() => { clearInterval(tick); clearInterval(refresh) })
+  const orderTimer = setInterval(loadOrders, 10000)
+  onUnmounted(() => { clearInterval(tick); clearInterval(refresh); clearInterval(orderTimer) })
 })
 
 watch(() => props.tab, (tab) => {
@@ -256,26 +306,32 @@ watch(() => props.tab, (tab) => {
         <h3 style="margin: 0">购物车</h3>
         <button class="btn btn-sm" @click="api.clearCart().then(loadCart)"><ShoppingBasket :size="14" />清空</button>
       </div>
-      <table class="table mt">
-        <thead>
-          <tr><th>菜品</th><th>单价</th><th>数量</th><th>小计</th><th></th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in cart" :key="item.id">
-            <td>{{ item.dishName }}</td>
-            <td>¥{{ Number(item.price).toFixed(2) }}</td>
-            <td>
-              <div class="flex">
-                <button class="btn btn-sm" @click="changeQuantity(item, -1)">-</button>
-                <span>{{ item.quantity }}</span>
-                <button class="btn btn-sm" @click="changeQuantity(item, 1)">+</button>
-              </div>
-            </td>
-            <td>¥{{ (Number(item.price) * item.quantity).toFixed(2) }}</td>
-            <td><button class="btn btn-sm btn-danger" @click="changeQuantity(item, -item.quantity)">删除</button></td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-for="group in cartGroups" :key="group.windowName">
+        <div class="flex between mt">
+          <strong>{{ group.windowName }}</strong>
+          <span class="muted">小计 ¥{{ groupTotal(group) }}</span>
+        </div>
+        <table class="table mt">
+          <thead>
+            <tr><th>菜品</th><th>单价</th><th>数量</th><th>小计</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in group.items" :key="item.id">
+              <td>{{ item.dishName }}</td>
+              <td>¥{{ Number(item.price).toFixed(2) }}</td>
+              <td>
+                <div class="flex">
+                  <button class="btn btn-sm" @click="changeQuantity(item, -1)">-</button>
+                  <span>{{ item.quantity }}</span>
+                  <button class="btn btn-sm" @click="changeQuantity(item, 1)">+</button>
+                </div>
+              </td>
+              <td>¥{{ (Number(item.price) * item.quantity).toFixed(2) }}</td>
+              <td><button class="btn btn-sm btn-danger" @click="changeQuantity(item, -item.quantity)">删除</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div class="toolbar mt">
         <div class="field" style="margin: 0">
@@ -313,6 +369,7 @@ watch(() => props.tab, (tab) => {
           <span class="badge" :class="badgeClass(order.status)">{{ statusText(order.status) }}</span>
           <button v-if="order.status === 'PENDING_PAY'" class="btn btn-teal btn-sm" @click="pay(order)">模拟支付</button>
           <button v-if="order.status === 'PENDING_PAY'" class="btn btn-sm btn-danger" @click="cancel(order)">取消</button>
+          <button class="btn btn-sm" @click="openDetail(order)">详情</button>
         </div>
       </div>
       <table class="table mt">
@@ -327,18 +384,60 @@ watch(() => props.tab, (tab) => {
       </table>
       <div class="flex between mt">
         <div v-if="order.status === 'PAID'" style="display:flex;align-items:center;gap:12px">
-          <img v-if="qrMap[order.id]" :src="'[image omitted]' + qrMap[order.id].qrCode" width="96" height="96" alt="取餐码二维码" style="border:1px solid var(--border);border-radius:6px" />
+          <img v-if="qrMap[order.id]" :src="qrImageUrl(order)" width="96" height="96" alt="取餐码二维码" style="border:1px solid var(--border);border-radius:6px" />
           <div>
             <div>取餐码：<strong>{{ order.pickupCode }}</strong></div>
-            <div class="muted" v-if="expireAtMap[order.id] > nowTs">有效期剩余 {{ remainText(order) }}，每 30 秒自动刷新</div>
-            <div class="muted" v-else>取餐码已过期，请重新支付</div>
+            <div class="muted" v-if="qrMap[order.id] && expireAtMap[order.id] > nowTs">有效期剩余 {{ remainText(order) }}，每 30 秒自动刷新</div>
+            <div class="muted" v-else-if="expireAtMap[order.id]">取餐码已过期，请重新支付</div>
+            <div class="muted" v-else>二维码加载中...</div>
           </div>
         </div>
         <span class="muted" v-if="order.status === 'PICKED'">已完成取餐，二维码已失效</span>
         <span class="muted" v-else-if="order.status === 'CANCELLED'">订单已取消</span>
+        <span class="muted" v-else-if="order.status === 'PENDING_PAY'">待支付（剩余 {{ payRemain(order) }}）</span>
         <span class="muted" v-else>待支付</span>
         <span>实付：<strong class="dish-price">¥{{ Number(order.amount).toFixed(2) }}</strong></span>
       </div>
+    </div>
+  </div>
+
+  <!-- 订单详情 -->
+  <div v-if="detailVisible" class="modal-mask" @click.self="detailVisible = false">
+    <div class="modal" style="max-width: 560px">
+      <h3 style="margin-top: 0">订单详情</h3>
+      <template v-if="selectedOrder">
+        <div class="muted">{{ selectedOrder.orderNo }} · {{ selectedOrder.windowName }} · 预约 {{ selectedOrder.pickupTime || '未选择' }}</div>
+        <table class="table mt">
+          <thead><tr><th>菜品</th><th>单价</th><th>数量</th><th>小计</th></tr></thead>
+          <tbody>
+            <tr v-for="item in selectedOrder.items" :key="item.id">
+              <td>{{ item.dishName }}</td>
+              <td>¥{{ Number(item.price).toFixed(2) }}</td>
+              <td>{{ item.quantity }}</td>
+              <td>¥{{ (Number(item.price) * item.quantity).toFixed(2) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="card mt" style="padding: 12px">
+          <div class="flex between"><span>订单状态</span><span class="badge" :class="badgeClass(selectedOrder.status)">{{ statusText(selectedOrder.status) }}</span></div>
+          <div class="flex between mt"><span>下单时间</span><span>{{ fmtTime(selectedOrder.createTime) }}</span></div>
+          <div class="flex between mt"><span>支付时间</span><span>{{ fmtTime(selectedOrder.payTime) }}</span></div>
+          <div class="flex between mt"><span>支付金额</span><strong class="dish-price">¥{{ Number(selectedOrder.amount).toFixed(2) }}</strong></div>
+          <div class="flex between mt" v-if="selectedOrder.remark"><span>备注</span><span>{{ selectedOrder.remark }}</span></div>
+        </div>
+        <div v-if="selectedOrder.status === 'PAID'" class="mt" style="display: flex; gap: 14px; align-items: center">
+          <img v-if="qrMap[selectedOrder.id]" :src="qrImageUrl(selectedOrder)" width="120" height="120" alt="取餐码二维码" style="border: 1px solid var(--border); border-radius: 6px" />
+          <div>
+            <div>取餐码：<strong>{{ selectedOrder.pickupCode }}</strong></div>
+            <div class="muted" v-if="qrMap[selectedOrder.id] && expireAtMap[selectedOrder.id] > nowTs">有效期剩余 {{ remainText(selectedOrder) }}，每 30 秒自动刷新</div>
+            <div class="muted" v-else>二维码加载中...</div>
+          </div>
+        </div>
+        <div class="modal-actions mt">
+          <button v-if="selectedOrder.status === 'PENDING_PAY'" class="btn btn-teal" @click="pay(selectedOrder); detailVisible = false">模拟支付</button>
+          <button class="btn" @click="detailVisible = false">关闭</button>
+        </div>
+      </template>
     </div>
   </div>
 </template>

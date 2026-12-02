@@ -6,9 +6,9 @@
 
     <insert id="insert" parameterType="Order" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO `order` (order_no, user_id, window_id, amount, status,
-                             pickup_code, pickup_time, remark)
+                             pickup_code, pickup_time, pay_deadline, remark)
         VALUES (#{orderNo}, #{userId}, #{windowId}, #{amount}, #{status},
-                #{pickupCode}, #{pickupTime}, #{remark})
+                #{pickupCode}, #{pickupTime}, #{payDeadline}, #{remark})
     </insert>
 
     <select id="selectById" resultType="Order">
@@ -81,6 +81,21 @@
         FROM order_item
         GROUP BY dish_id, dish_name
         ORDER BY total DESC
+    </select>
+
+    <select id="selectOverduePendingPay" resultType="java.lang.Integer">
+        SELECT id FROM `order`
+        WHERE status = 'PENDING_PAY'
+          AND pay_deadline IS NOT NULL
+          AND pay_deadline &lt; #{now}
+    </select>
+
+    <select id="selectPickupSlotStat" resultType="java.util.Map">
+        SELECT pickup_time AS slot, COUNT(*) AS orderCount, SUM(amount) AS amount
+        FROM `order`
+        WHERE status &lt;&gt; 'CANCELLED' AND pickup_time IS NOT NULL
+        GROUP BY pickup_time
+        ORDER BY pickup_time
     </select>
 
 </mapper>

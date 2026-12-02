@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS `order` (
     pickup_code VARCHAR(20),
     pickup_time VARCHAR(20)    COMMENT '预约取餐时段，如 12:00-12:15',
     pay_time    DATETIME,
+    pay_deadline DATETIME      COMMENT '待支付截止时间，超过 5 分钟未支付自动取消',
     expire_at   DATETIME        COMMENT '取餐码有效期，过期后需重新生成',
     remark      VARCHAR(255),
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,

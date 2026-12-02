@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 
 import { api, statusText } from '../api.js'
-import { Plus } from '@lucide/vue'
+import { Download, Plus } from '@lucide/vue'
 
 const props = defineProps({
   tab: { type: String, default: 'dishes' },
@@ -42,6 +42,21 @@ async function loadAll() {
 async function loadOrders() {
   try {
     orders.value = await api.orders()
+  } catch (error) {
+    errorMsg.value = error.message
+  }
+}
+
+async function exportDishes() {
+  try {
+    const csv = await api.exportDishes()
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `本窗口菜品_${new Date().toISOString().slice(0, 10)}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
   } catch (error) {
     errorMsg.value = error.message
   }
@@ -197,6 +212,11 @@ watch(() => props.tab, (tab) => {
 
     <!-- 订单核验 -->
     <div v-else>
+      <div class="toolbar">
+        <span class="muted">共 {{ orders.length }} 条订单</span>
+        <span style="flex: 1"></span>
+        <button class="btn btn-teal" @click="exportDishes"><Download :size="15" />导出本窗口菜品</button>
+      </div>
       <div v-if="!orders.length" class="card empty">暂无订单</div>
       <div v-for="order in orders" :key="order.id" class="card mt">
         <div class="flex between wrap">

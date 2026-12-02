@@ -6,9 +6,10 @@
 
     <select id="selectByUserId" resultType="CartItem">
         SELECT c.*, d.name AS dishName, d.price AS price, d.image AS image,
-               d.stock AS stock, d.window_id AS windowId
+               d.stock AS stock, d.window_id AS windowId, w.name AS windowName
         FROM cart_item c
         LEFT JOIN dish d ON d.id = c.dish_id
+        LEFT JOIN canteen_window w ON w.id = d.window_id
         WHERE c.user_id = #{userId}
         ORDER BY c.id
     </select>
