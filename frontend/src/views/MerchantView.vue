@@ -217,7 +217,7 @@ watch(() => props.tab, (tab) => {
           </tbody>
         </table>
         <div class="flex mt wrap">
-          <input v-model="verifyCodes[order.id]" class="input" style="width: 160px" placeholder="输入学生取餐码" />
+          <input v-model="verifyCodes[order.id]" class="input" style="width: 200px" placeholder="取餐码或二维码内容" />
           <button class="btn btn-teal" :disabled="order.status !== 'PAID'" @click="verify(order)">
             核验取餐
           </button>

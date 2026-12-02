@@ -1,5 +1,6 @@
 package com.example.canteen.service;
 
+import com.example.canteen.common.AccessDeniedException;
 import com.example.canteen.entity.CartItem;
 import com.example.canteen.entity.Dish;
 import com.example.canteen.entity.Order;
@@ -26,11 +27,14 @@ public class OrderService {
     private final OrderMapper orderMapper;
     private final CartMapper cartMapper;
     private final DishMapper dishMapper;
+    private final QrCodeService qrCodeService;
 
-    public OrderService(OrderMapper orderMapper, CartMapper cartMapper, DishMapper dishMapper) {
+    public OrderService(OrderMapper orderMapper, CartMapper cartMapper, DishMapper dishMapper,
+                         QrCodeService qrCodeService) {
         this.orderMapper = orderMapper;
         this.cartMapper = cartMapper;
         this.dishMapper = dishMapper;
+        this.qrCodeService = qrCodeService;
     }
 
     /**
@@ -100,7 +104,9 @@ public class OrderService {
         if (!"PENDING_PAY".equals(order.getStatus())) {
             throw new IllegalArgumentException("订单状态不是待支付，无法支付");
         }
-        orderMapper.updatePay(orderId, generatePickupCode());
+        String code = generatePickupCode();
+        LocalDateTime expireAt = LocalDateTime.now().plusMinutes(30);
+        orderMapper.updatePay(orderId, code, expireAt);
     }
 
     /** 取消订单（仅待支付可取消），并回补库存 */
@@ -124,10 +130,38 @@ public class OrderService {
         if (!"PAID".equals(order.getStatus())) {
             throw new IllegalArgumentException("订单尚未支付，不能核验");
         }
-        if (pickupCode == null || !pickupCode.equals(order.getPickupCode())) {
+        String code = pickupCode != null && pickupCode.contains("|")
+                ? qrCodeService.parsePickupCode(pickupCode) : pickupCode;
+        if (code == null || !code.equals(order.getPickupCode())) {
             throw new IllegalArgumentException("取餐码不正确");
         }
         orderMapper.updateStatus(orderId, "PICKED");
+    }
+
+    /**
+     * 生成动态二维码数据：仅订单本人、已支付且未过期时可用。
+     * 每次调用生成新的随机串，二维码内容随之变化。
+     */
+    public Map<String, Object> qrPayload(Integer orderId, Integer userId) {
+        Order order = mustGet(orderId);
+        if (!userId.equals(order.getUserId())) {
+            throw new AccessDeniedException("无权查看该订单的取餐码");
+        }
+        if (!"PAID".equals(order.getStatus())) {
+            throw new IllegalArgumentException("订单未处于待取餐状态，暂无可使用的取餐码");
+        }
+        if (order.getExpireAt() == null || !order.getExpireAt().isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("取餐码已过期，请重新支付后获取");
+        }
+        String nonce = String.format("%08x", ThreadLocalRandom.current().nextInt());
+        String token = qrCodeService.createToken(order.getPickupCode(), order.getExpireAt(), nonce);
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("pickupCode", order.getPickupCode());
+        map.put("expireAt", order.getExpireAt());
+        map.put("token", token);
+        map.put("qrCode", "data:image/png;base64," + qrCodeService.qrBase64(token));
+        map.put("refreshSeconds", 30);
+        return map;
     }
 
     public Order detail(Integer orderId) {

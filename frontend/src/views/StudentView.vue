@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { api, statusText } from '../api.js'
 import { Search, ShoppingBasket } from '@lucide/vue'
@@ -27,6 +27,9 @@ const remark = ref('')
 const errorMsg = ref('')
 const infoMsg = ref('')
 const loading = ref(false)
+const qrMap = ref({})
+const expireAtMap = ref({})
+const nowTs = ref(Date.now())
 
 const cartTotal = computed(() =>
   cart.value.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0),
@@ -149,6 +152,30 @@ function badgeClass(status) {
   }[status]
 }
 
+async function loadQr(order) {
+  if (order.status !== 'PAID') return
+  try {
+    const data = await api.orderQrcode(order.id)
+    qrMap.value = { ...qrMap.value, [order.id]: data }
+    expireAtMap.value = { ...expireAtMap.value, [order.id]: new Date(data.expireAt).getTime() }
+  } catch (error) {
+    expireAtMap.value = { ...expireAtMap.value, [order.id]: 0 }
+  }
+}
+
+function refreshQrs() {
+  orders.value.filter(o => o.status === 'PAID').forEach(loadQr)
+}
+
+function remainText(order) {
+  const end = expireAtMap.value[order.id]
+  if (!end) return ''
+  const diff = Math.max(0, Math.floor((end - nowTs.value) / 1000))
+  const minutes = Math.floor(diff / 60)
+  const seconds = diff % 60
+  return `${minutes}分${String(seconds).padStart(2, '0')}秒`
+}
+
 onMounted(async () => {
   try {
     windows.value = await api.windows()
@@ -159,6 +186,10 @@ onMounted(async () => {
   await loadDishes()
   await loadCart()
   await loadOrders()
+  refreshQrs()
+  const tick = setInterval(() => { nowTs.value = Date.now() }, 1000)
+  const refresh = setInterval(refreshQrs, 30000)
+  onUnmounted(() => { clearInterval(tick); clearInterval(refresh) })
 })
 
 watch(() => props.tab, (tab) => {
@@ -295,8 +326,17 @@ watch(() => props.tab, (tab) => {
         </tbody>
       </table>
       <div class="flex between mt">
-        <span class="muted" v-if="['PAID', 'PICKED'].includes(order.status)">取餐码：<strong>{{ order.pickupCode }}</strong></span>
-        <span class="muted" v-else>{{ order.status === 'CANCELLED' ? '订单已取消' : '待支付' }}</span>
+        <div v-if="order.status === 'PAID'" style="display:flex;align-items:center;gap:12px">
+          <img v-if="qrMap[order.id]" :src="'[image omitted]' + qrMap[order.id].qrCode" width="96" height="96" alt="取餐码二维码" style="border:1px solid var(--border);border-radius:6px" />
+          <div>
+            <div>取餐码：<strong>{{ order.pickupCode }}</strong></div>
+            <div class="muted" v-if="expireAtMap[order.id] > nowTs">有效期剩余 {{ remainText(order) }}，每 30 秒自动刷新</div>
+            <div class="muted" v-else>取餐码已过期，请重新支付</div>
+          </div>
+        </div>
+        <span class="muted" v-if="order.status === 'PICKED'">已完成取餐，二维码已失效</span>
+        <span class="muted" v-else-if="order.status === 'CANCELLED'">订单已取消</span>
+        <span class="muted" v-else>待支付</span>
         <span>实付：<strong class="dish-price">¥{{ Number(order.amount).toFixed(2) }}</strong></span>
       </div>
     </div>

@@ -23,7 +23,8 @@ public interface OrderMapper {
 
     int updateStatus(@Param("id") Integer id, @Param("status") String status);
 
-    int updatePay(@Param("id") Integer id, @Param("pickupCode") String pickupCode);
+    int updatePay(@Param("id") Integer id, @Param("pickupCode") String pickupCode,
+                  @Param("expireAt") java.time.LocalDateTime expireAt);
 
     int insertItem(OrderItem item);
 

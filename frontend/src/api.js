@@ -70,6 +70,7 @@ export const api = {
   myOrders: () => request('/api/orders/my'),
   orders: () => request('/api/orders'),
   orderDetail: (id) => request(`/api/orders/${id}`),
+  orderQrcode: (id) => request(`/api/orders/${id}/qrcode`),
 
   stats: () => request('/api/stats/overview'),
   exportCsv: () => request('/api/stats/export'),

@@ -123,6 +123,13 @@ public class OrderController {
         return Result.ok(order);
     }
 
+    /** 动态取餐码二维码，仅订单本人可获取 */
+    @GetMapping("/{id}/qrcode")
+    public Result<Map<String, Object>> qrcode(@PathVariable Integer id, HttpServletRequest request) {
+        User current = userSession.requireUser(request);
+        return Result.ok(orderService.qrPayload(id, current.getId()));
+    }
+
     private void requireOrderAccess(Order order, User current, String action) {
         if (order == null) {
             throw new IllegalArgumentException("订单不存在");
