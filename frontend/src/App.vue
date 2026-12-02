@@ -62,7 +62,7 @@ function logout() {
     <aside class="sidebar">
       <div class="brand">
         <span class="logo"><UtensilsCrossed :size="18" /></span>
-        <span>食堂订餐系统</span>
+        <span class="brand-name">食堂订餐系统</span>
       </div>
       <button
         v-for="item in navItems"

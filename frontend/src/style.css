@@ -31,7 +31,7 @@ body {
 
 /* 侧边栏 */
 .sidebar {
-  width: 232px;
+  width: 238px;
   background: var(--sidebar-bg);
   color: var(--sidebar-muted);
   display: flex;
@@ -41,7 +41,7 @@ body {
   position: sticky;
   top: 0;
   height: 100vh;
-  flex: 0 0 232px;
+  flex: 0 0 238px;
 }
 
 .brand {
@@ -58,6 +58,7 @@ body {
 .brand .logo {
   width: 34px;
   height: 34px;
+  flex: 0 0 34px;
   border-radius: 8px;
   background: linear-gradient(145deg, var(--accent), #ef8b4b);
   display: grid;

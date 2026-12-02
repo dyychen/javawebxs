@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev:frontend": "npm --prefix frontend run dev",
-    "dev": "npm --prefix frontend run dev",
+    "dev:frontend": "npm --prefix frontend run dev -- --host 127.0.0.1 --port 5175",
+    "dev": "npm --prefix frontend run dev -- --host 127.0.0.1 --port 5175",
     "build": "npm --prefix frontend run build"
   }
 }
