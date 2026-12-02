@@ -158,7 +158,8 @@ public class OrderService {
         if (order.getExpireAt() == null || !order.getExpireAt().isAfter(LocalDateTime.now())) {
             throw new IllegalArgumentException("取餐码已过期，请重新支付后获取");
         }
-        String nonce = String.format("%08x", ThreadLocalRandom.current().nextInt());
+        // 每个订单使用固定随机串，同一订单的二维码保持不变
+        String nonce = String.valueOf(order.getId());
         String token = qrCodeService.createToken(order.getPickupCode(), order.getExpireAt(), nonce);
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("pickupCode", order.getPickupCode());

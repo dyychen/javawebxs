@@ -195,7 +195,7 @@ function remainText(order) {
 
 function qrImageUrl(order) {
   const item = qrMap.value[order.id]
-  return item ? `/api/orders/${order.id}/qrcode.png?t=${qrTs.value[order.id] || 0}` : ''
+  return item ? `/api/orders/${order.id}/qrcode.png` : ''
 }
 
 const selectedOrder = ref(null)
@@ -237,9 +237,8 @@ onMounted(async () => {
   await loadOrders()
   refreshQrs()
   const tick = setInterval(() => { nowTs.value = Date.now() }, 1000)
-  const refresh = setInterval(refreshQrs, 30000)
   const orderTimer = setInterval(loadOrders, 10000)
-  onUnmounted(() => { clearInterval(tick); clearInterval(refresh); clearInterval(orderTimer) })
+  onUnmounted(() => { clearInterval(tick); clearInterval(orderTimer) })
 })
 
 watch(() => props.tab, (tab) => {
