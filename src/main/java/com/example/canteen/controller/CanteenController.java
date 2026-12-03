@@ -34,12 +34,21 @@ public class CanteenController {
         this.userSession = userSession;
     }
 
+    /**
+     * 食堂窗口列表
+     * @return 全部食堂窗口
+     */
     @GetMapping("/windows")
     public Result<List<CanteenWindow>> windows(HttpServletRequest request) {
         userSession.requireUser(request);
         return Result.ok(canteenService.listWindows());
     }
 
+    /**
+     * 按商家查询窗口：管理员可看全部或指定商家，商家只能看自己的窗口
+     * @param merchantId 商家编号（管理员可选）
+     * @return 窗口列表
+     */
     @GetMapping("/windows/merchant")
     public Result<List<CanteenWindow>> windowsByMerchant(@RequestParam(required = false) Integer merchantId,
                                                          HttpServletRequest request) {
@@ -53,6 +62,11 @@ public class CanteenController {
         return Result.ok(canteenService.listWindowsByMerchant(current.getId()));
     }
 
+    /**
+     * 新增食堂窗口（仅管理员）
+     * @param window 窗口信息
+     * @return 新增后的窗口
+     */
     @PostMapping("/windows")
     public Result<CanteenWindow> createWindow(@RequestBody CanteenWindow window, HttpServletRequest request) {
         userSession.requireRole(request, "admin");
@@ -60,6 +74,11 @@ public class CanteenController {
         return Result.ok(window);
     }
 
+    /**
+     * 修改食堂窗口（仅管理员）
+     * @param id 窗口编号
+     * @param window 窗口信息
+     */
     @PutMapping("/windows/{id}")
     public Result<Void> updateWindow(@PathVariable Integer id, @RequestBody CanteenWindow window,
                                      HttpServletRequest request) {
@@ -72,6 +91,10 @@ public class CanteenController {
         return Result.ok();
     }
 
+    /**
+     * 删除食堂窗口（仅管理员）
+     * @param id 窗口编号
+     */
     @DeleteMapping("/windows/{id}")
     public Result<Void> deleteWindow(@PathVariable Integer id, HttpServletRequest request) {
         userSession.requireRole(request, "admin");
@@ -82,12 +105,21 @@ public class CanteenController {
         return Result.ok();
     }
 
+    /**
+     * 菜品分类列表
+     * @return 全部分类
+     */
     @GetMapping("/categories")
     public Result<List<Category>> categories(HttpServletRequest request) {
         userSession.requireUser(request);
         return Result.ok(canteenService.listCategories());
     }
 
+    /**
+     * 新增菜品分类（仅管理员）
+     * @param category 分类信息
+     * @return 新增后的分类
+     */
     @PostMapping("/categories")
     public Result<Category> createCategory(@RequestBody Category category, HttpServletRequest request) {
         userSession.requireRole(request, "admin");
@@ -95,6 +127,10 @@ public class CanteenController {
         return Result.ok(category);
     }
 
+    /**
+     * 删除菜品分类（仅管理员，分类下仍有菜品时禁止删除）
+     * @param id 分类编号
+     */
     @DeleteMapping("/categories/{id}")
     public Result<Void> deleteCategory(@PathVariable Integer id, HttpServletRequest request) {
         userSession.requireRole(request, "admin");

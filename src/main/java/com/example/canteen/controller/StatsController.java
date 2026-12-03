@@ -32,6 +32,10 @@ public class StatsController {
         this.dishService = dishService;
     }
 
+    /**
+     * 营业统计概览（商家或管理员）
+     * @return 订单数、营收、状态分布、销量排行、错峰时段分布
+     */
     @GetMapping("/overview")
     public Result<Map<String, Object>> overview(HttpServletRequest request) {
         userSession.requireRole(request, "admin", "merchant");
@@ -39,7 +43,8 @@ public class StatsController {
     }
 
     /**
-     * 导出订单 CSV
+     * 导出订单 CSV：管理员导出全部，商家导出本窗口订单
+     * @return CSV 文本
      */
     @GetMapping("/export")
     public Result<String> export(HttpServletRequest request) {
@@ -70,6 +75,7 @@ public class StatsController {
 
     /**
      * 导出菜品 CSV：管理员导出全部菜品，商家导出本窗口菜品
+     * @return CSV 文本，含名称、分类、窗口、价格、库存、销量、状态
      */
     @GetMapping("/dishes/export")
     public Result<String> exportDishes(HttpServletRequest request) {

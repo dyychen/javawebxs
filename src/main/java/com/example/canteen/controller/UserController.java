@@ -23,6 +23,10 @@ public class UserController {
         this.userSession = userSession;
     }
 
+    /**
+     * 用户列表（仅管理员）
+     * @return 学生、商家、管理员账号列表
+     */
     @GetMapping
     public Result<List<User>> list(HttpServletRequest request) {
         userSession.requireRole(request, "admin");

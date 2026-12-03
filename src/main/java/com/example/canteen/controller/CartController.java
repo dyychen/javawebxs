@@ -33,6 +33,10 @@ public class CartController {
         this.userSession = userSession;
     }
 
+    /**
+     * 查询当前登录用户的购物车
+     * @return 购物车条目列表（含菜品、窗口、单价、数量）
+     */
     @GetMapping
     public Result<List<CartItem>> list(HttpServletRequest request) {
         Integer userId = requireUserId(request);
@@ -57,6 +61,11 @@ public class CartController {
         return Result.ok();
     }
 
+    /**
+     * 修改购物车条目数量
+     * @param id 购物车条目编号
+     * @param quantity 修改后的数量
+     */
     @PutMapping("/{id}")
     public Result<Void> updateQuantity(@PathVariable Integer id, @RequestParam Integer quantity,
                                        HttpServletRequest request) {
@@ -67,6 +76,10 @@ public class CartController {
         return Result.ok();
     }
 
+    /**
+     * 删除购物车中的指定条目
+     * @param id 购物车条目编号
+     */
     @DeleteMapping("/{id}")
     public Result<Void> remove(@PathVariable Integer id, HttpServletRequest request) {
         if (requireUserId(request) == null) {
@@ -76,6 +89,9 @@ public class CartController {
         return Result.ok();
     }
 
+    /**
+     * 清空当前登录用户的购物车
+     */
     @DeleteMapping
     public Result<Void> clear(HttpServletRequest request) {
         Integer userId = requireUserId(request);
@@ -86,6 +102,10 @@ public class CartController {
         return Result.ok();
     }
 
+    /**
+     * 计算当前登录用户购物车的合计金额
+     * @return 合计金额
+     */
     @GetMapping("/total")
     public Result<BigDecimal> total(HttpServletRequest request) {
         Integer userId = requireUserId(request);

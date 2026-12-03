@@ -36,7 +36,9 @@ public class OrderController {
     }
 
     /**
-     * 从购物车下单（按窗口拆分订单），返回生成的订单列表
+     * 从购物车下单，按窗口拆分成多个订单
+     * @param body pickupTime 预约取餐时段、remark 备注
+     * @return 生成的订单列表
      */
     @PostMapping
     public Result<List<Order>> create(@RequestBody Map<String, Object> body,
@@ -50,7 +52,10 @@ public class OrderController {
         return Result.ok(orderService.createFromCart(current.getId(), pickupTime, remark));
     }
 
-    /** 模拟支付 */
+    /**
+     * 模拟支付：校验支付时限，生成取餐码和有效期
+     * @param id 订单编号
+     */
     @PostMapping("/{id}/pay")
     public Result<Void> pay(@PathVariable Integer id, HttpServletRequest request) {
         User current = userSession.requireUser(request);
@@ -60,7 +65,10 @@ public class OrderController {
         return Result.ok();
     }
 
-    /** 取消订单 */
+    /**
+     * 取消订单：仅待支付可取消，回补库存并扣减销量
+     * @param id 订单编号
+     */
     @PostMapping("/{id}/cancel")
     public Result<Void> cancel(@PathVariable Integer id, HttpServletRequest request) {
         User current = userSession.requireUser(request);
@@ -70,7 +78,11 @@ public class OrderController {
         return Result.ok();
     }
 
-    /** 商家核验取餐码 */
+    /**
+     * 商家核验取餐码：支持六位取餐码或二维码内容
+     * @param id 订单编号
+     * @param body pickupCode 取餐码或二维码内容
+     */
     @PostMapping("/{id}/verify")
     public Result<Void> verify(@PathVariable Integer id, @RequestBody Map<String, String> body,
                                HttpServletRequest request) {
@@ -89,7 +101,10 @@ public class OrderController {
         return Result.ok();
     }
 
-    /** 当前学生的订单 */
+    /**
+     * 当前登录学生的订单列表
+     * @return 订单列表（含明细）
+     */
     @GetMapping("/my")
     public Result<List<Order>> my(HttpServletRequest request) {
         User current = userSession.getUser(request);
@@ -101,6 +116,7 @@ public class OrderController {
 
     /**
      * 管理端订单查询：管理员看全部，商家看自己窗口的订单
+     * @return 订单列表
      */
     @GetMapping
     public Result<List<Order>> list(HttpServletRequest request) {
@@ -117,6 +133,11 @@ public class OrderController {
         return Result.ok(orderService.listForUser(current.getId()));
     }
 
+    /**
+     * 订单详情（含订单物品明细），仅本人、商家或管理员可查看
+     * @param id 订单编号
+     * @return 订单详情
+     */
     @GetMapping("/{id}")
     public Result<Order> detail(@PathVariable Integer id, HttpServletRequest request) {
         User current = userSession.requireUser(request);

@@ -37,6 +37,14 @@ public class DishController {
         this.canteenService = canteenService;
     }
 
+    /**
+     * 菜品列表，可按窗口、分类、关键字和商家筛选
+     * @param windowId 窗口编号（可选）
+     * @param categoryId 分类编号（可选）
+     * @param keyword 菜品名称关键字（可选）
+     * @param merchantId 商家编号（可选，用于查询某商家的菜品）
+     * @return 菜品列表
+     */
     @GetMapping
     public Result<List<Dish>> list(@RequestParam(required = false) Integer windowId,
                                    @RequestParam(required = false) Integer categoryId,
@@ -47,12 +55,22 @@ public class DishController {
         return Result.ok(dishService.list(windowId, categoryId, keyword, merchantId));
     }
 
+    /**
+     * 菜品详情
+     * @param id 菜品编号
+     * @return 菜品信息
+     */
     @GetMapping("/{id}")
     public Result<Dish> detail(@PathVariable Integer id, HttpServletRequest request) {
         userSession.requireUser(request);
         return Result.ok(dishService.getById(id));
     }
 
+    /**
+     * 新增菜品（商家或管理员，商家只能在自己窗口下新增）
+     * @param dish 菜品信息
+     * @return 新增后的菜品
+     */
     @PostMapping
     public Result<Dish> create(@RequestBody Dish dish, HttpServletRequest request) {
         requireMerchantAccess(dish.getWindowId(), request);
@@ -60,6 +78,11 @@ public class DishController {
         return Result.ok(dish);
     }
 
+    /**
+     * 修改菜品（商家或管理员，校验窗口归属）
+     * @param id 菜品编号
+     * @param dish 菜品信息
+     */
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Integer id, @RequestBody Dish dish, HttpServletRequest request) {
         Dish existing = dishService.getById(id);
@@ -75,6 +98,10 @@ public class DishController {
         return Result.ok();
     }
 
+    /**
+     * 删除菜品（商家或管理员，校验窗口归属）
+     * @param id 菜品编号
+     */
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Integer id, HttpServletRequest request) {
         Dish existing = dishService.getById(id);
@@ -89,6 +116,11 @@ public class DishController {
     /**
      * 调整库存：delta 正数补货，负数扣减
      */
+    /**
+     * 调整库存，正数补货、负数扣减
+     * @param id 菜品编号
+     * @param delta 库存变化量
+     */
     @PostMapping("/{id}/stock")
     public Result<Void> changeStock(@PathVariable Integer id, @RequestParam Integer delta,
                                     HttpServletRequest request) {
@@ -101,6 +133,11 @@ public class DishController {
         return Result.ok();
     }
 
+    /**
+     * 菜品销量排行
+     * @param limit 返回条数，默认 10
+     * @return 按销量倒序的菜品列表
+     */
     @GetMapping("/rank/top")
     public Result<List<Dish>> topSales(@RequestParam(defaultValue = "10") int limit,
                                        HttpServletRequest request) {

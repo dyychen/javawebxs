@@ -42,6 +42,8 @@ public class AuthController {
 
     /**
      * 注册学生账号
+     * @param user 账号、密码、姓名、手机号
+     * @return 新用户信息
      */
     @PostMapping("/register")
     public Result<User> register(@RequestBody User user) {
@@ -51,6 +53,7 @@ public class AuthController {
 
     /**
      * 从会话中读取当前登录用户
+     * @return 当前用户信息，未登录返回 401
      */
     @GetMapping("/me")
     public Result<User> me(HttpServletRequest request) {
